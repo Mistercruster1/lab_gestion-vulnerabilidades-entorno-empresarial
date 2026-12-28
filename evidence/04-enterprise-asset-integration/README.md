@@ -2,193 +2,49 @@
 
 ## 1. Objetivo
 
-Incorporar servidores y estaciones de trabajo a un entorno empresarial basado en Windows Server y Active Directory Domain Services (AD DS).
+Incorporar servidores y estaciones de trabajo al dominio de Active Directory previamente configurado, con el propósito de construir un entorno empresarial centralizado que permita administrar e identificar los activos de la infraestructura.
 
-En esta etapa se preparan los servidores APP01 y FILE01, se configura su conectividad de red, se establece el DNS interno del dominio `empresa.test` y se realiza su incorporación al dominio.
+Esta etapa contempla la integración de:
 
-Finalmente, los objetos de equipo se organizan dentro de la unidad organizativa `Empresa → Servidores`.
+- APP01: servidor de aplicaciones.
+- FILE01: servidor de archivos.
+- WS-USER01: estación de trabajo.
+- WS-USER02: estación de trabajo.
 
-## 2. Infraestructura del laboratorio
+La infraestructura servirá como entorno de pruebas para implementar posteriormente Qualys VMDR, realizar inventario de activos, identificar vulnerabilidades y evaluar los riesgos de seguridad.
 
-El entorno utiliza VMware Workstation con una red virtual NAT (VMnet8).
+## 2. Infraestructura
 
-| Equipo | Función | Dirección IP |
-|---|---|---|
-| DC01 | Controlador de dominio y DNS | 192.168.100.10 |
-| APP01 | Servidor de aplicaciones | 192.168.100.20 |
-| FILE01 | Servidor de archivos | 192.168.100.30 |
-| WS-USER01 | Estación de trabajo | Pendiente |
-| WS-USER02 | Estación de trabajo | Pendiente |
+### 2.1. Configuración de red
 
-**Parámetros de red:**
+La infraestructura utiliza una red virtual NAT de VMware Workstation mediante el adaptador VMnet8.
 
 | Parámetro | Configuración |
 |---|---|
-| Red virtual | VMnet8 - NAT |
+| Red virtual | VMnet8 (NAT) |
 | Subred | 192.168.100.0/24 |
 | Máscara | 255.255.255.0 |
 | Gateway | 192.168.100.2 |
-| DNS interno | 192.168.100.10 |
 | Dominio | empresa.test |
-| NetBIOS | EMPRESA |
+| Controlador de dominio | DC01 |
+| Dirección IP de DC01 | 192.168.100.10 |
+| Servidor DNS para los equipos miembros | 192.168.100.10 |
 
-Los equipos miembros utilizan DC01 como servidor DNS para resolver los registros internos de Active Directory. Los reenviadores DNS externos se encuentran configurados en el servicio DNS de DC01.
+### 2.2. Inventario de activos
 
-## 3. Procedimiento
-
-### 3.1. Preparación de APP01
-
-Se instaló Windows Server 2019 y se configuró el nombre del equipo como `APP01`.
-
-Comando utilizado para cambiar el hostname:
-
-```powershell
-Rename-Computer -NewName "APP01" -Restart
-```
-
-### 3.2. Configuración de red de APP01
-
-Se asignó una dirección IP estática para mantener una dirección estable dentro de la infraestructura.
-
-```powershell
-New-NetIPAddress `
--InterfaceAlias "Ethernet0" `
--IPAddress 192.168.100.20 `
--PrefixLength 24 `
--DefaultGateway 192.168.100.2
-```
-
-Se configuró DC01 como servidor DNS:
-
-```powershell
-Set-DnsClientServerAddress `
--InterfaceAlias "Ethernet0" `
--ServerAddresses 192.168.100.10
-```
-
-### 3.3. Preparación de FILE01
-
-Se instaló Windows Server y se configuró el hostname como `FILE01`.
-
-Se comprobó el nombre del equipo mediante:
-
-```powershell
-hostname
-```
-
-El resultado confirmó que el hostname era `FILE01`, por lo que no fue necesario realizar un cambio adicional.
-
-### 3.4. Configuración de red de FILE01
-
-Se asignó una dirección IP estática para mantener una dirección estable dentro de la infraestructura.
-
-```powershell
-New-NetIPAddress `
--InterfaceAlias "Ethernet0" `
--IPAddress 192.168.100.30 `
--PrefixLength 24 `
--DefaultGateway 192.168.100.2
-```
-
-Se configuró DC01 como servidor DNS:
-
-```powershell
-Set-DnsClientServerAddress `
--InterfaceAlias "Ethernet0" `
--ServerAddresses 192.168.100.10
-```
-
-### 3.5. Validación de conectividad y DNS
-
-Antes de incorporar los servidores al dominio, se verificó la comunicación con DC01 y la resolución DNS.
-
-Las comprobaciones se realizaron desde APP01 y FILE01.
-
-**Conectividad con el controlador de dominio:**
-
-```powershell
-ping 192.168.100.10
-```
-
-**Resolución del dominio:**
-
-```powershell
-nslookup empresa.test 192.168.100.10
-```
-
-**Consulta del registro SRV de LDAP:**
-
-```powershell
-nslookup -type=SRV _ldap._tcp.dc._msdcs.empresa.test 192.168.100.10
-```
-
-Esta consulta permite comprobar que los equipos pueden localizar el servicio LDAP anunciado por el controlador de dominio.
-
-**Descubrimiento del controlador de dominio:**
-
-```powershell
-nltest /dsgetdc:empresa.test
-```
-
-Se utilizó este comando para comprobar que los servidores podían localizar DC01 dentro del dominio.
-
-### 3.6. Incorporación de APP01 al dominio
-
-Una vez comprobada la conectividad y la resolución DNS, se ejecutó desde APP01:
-
-```powershell
-Add-Computer -DomainName "empresa.test" -Credential (Get-Credential) -Restart
-```
-
-Se utilizaron credenciales de una cuenta autorizada del dominio:
-
-```text
-EMPRESA\Administrator
-```
-
-Después del reinicio, APP01 quedó incorporado al dominio `empresa.test`.
-
-### 3.7. Incorporación de FILE01 al dominio
-
-Se realizó el mismo procedimiento desde FILE01:
-
-```powershell
-Add-Computer -DomainName "empresa.test" -Credential (Get-Credential) -Restart
-```
-
-Se utilizaron las credenciales de la cuenta de administración del dominio.
-
-Después del reinicio, FILE01 quedó incorporado al dominio `empresa.test`.
-
-### 3.8. Validación de pertenencia al dominio
-
-En ambos servidores se utilizó el siguiente comando para verificar su pertenencia al dominio:
-
-```powershell
-Get-CimInstance Win32_ComputerSystem |
-Select-Object Name, Domain, PartOfDomain
-```
-
-El resultado esperado para cada servidor es:
-
-| Name | Domain | PartOfDomain |
+| Equipo | Dirección IPv4 | Función |
 |---|---|---|
-| APP01 | empresa.test | True |
-| FILE01 | empresa.test | True |
+| DC01 | 192.168.100.10 | Controlador de dominio y servidor DNS |
+| APP01 | 192.168.100.20 | Servidor de aplicaciones |
+| FILE01 | 192.168.100.30 | Servidor de archivos |
+| WS-USER01 | 192.168.100.40 | Estación de trabajo |
+| WS-USER02 | 192.168.100.50 | Estación de trabajo |
 
-También se verificó el canal seguro con el dominio:
+Los equipos miembros utilizan DC01 como servidor DNS para resolver los registros del dominio y localizar los servicios de Active Directory.
 
-```powershell
-nltest /sc_verify:empresa.test
-```
+### 2.3. Estructura organizativa
 
-La validación satisfactoria devuelve `NERR_Success`.
-
-### 3.9. Organización de los equipos en Active Directory
-
-Después de incorporar los servidores al dominio, sus objetos de equipo se organizaron dentro de la OU `Servidores`.
-
-La estructura de Active Directory queda organizada de la siguiente manera:
+Los activos se organizan en las siguientes unidades organizativas:
 
 ```text
 empresa.test
@@ -197,32 +53,96 @@ empresa.test
 │   └── DC01
 │
 └── Empresa
+    │
     ├── Servidores
     │   ├── APP01
     │   └── FILE01
     │
-    ├── Workstations
-    ├── Usuarios
-    └── Grupos
+    └── Workstations
+        ├── WS-USER01
+        └── WS-USER02
 ```
 
-**Consulta del objeto APP01:**
+## 3. Procedimiento
+
+### 3.1. Preparación de APP01
+
+Se instaló Windows Server 2019 y se configuró el nombre del equipo como `APP01`.
+
+Se estableció una configuración de red estática:
+
+| Parámetro | Valor |
+|---|---|
+| Nombre | APP01 |
+| IPv4 | 192.168.100.20 |
+| Máscara | 255.255.255.0 |
+| Gateway | 192.168.100.2 |
+| DNS | 192.168.100.10 |
+
+### 3.2. Validación de conectividad y DNS en APP01
+
+Se comprobó la conectividad con el controlador de dominio:
 
 ```powershell
-Get-ADComputer APP01 |
-Select-Object Name, DistinguishedName
+ping 192.168.100.10
 ```
 
-**Consulta del objeto FILE01:**
+Se verificó la resolución del dominio:
 
 ```powershell
-Get-ADComputer FILE01 |
-Select-Object Name, DistinguishedName
+nslookup empresa.test 192.168.100.10
 ```
 
-Si el objeto se encuentra inicialmente en el contenedor `Computers`, se mueve a la OU correspondiente.
+También se comprobó la existencia del registro SRV LDAP:
 
-**Mover APP01:**
+```powershell
+nslookup -type=SRV _ldap._tcp.dc._msdcs.empresa.test 192.168.100.10
+```
+
+Finalmente, se verificó la localización del controlador de dominio:
+
+```powershell
+nltest /dsgetdc:empresa.test
+```
+
+Los resultados permitieron identificar a DC01 mediante su nombre y dirección IP.
+
+### 3.3. Incorporación de APP01 al dominio
+
+Se ejecutó el siguiente comando desde PowerShell:
+
+```powershell
+Add-Computer -DomainName "empresa.test" -Credential (Get-Credential) -Restart
+```
+
+Se proporcionaron las credenciales de una cuenta autorizada del dominio y se reinició el servidor.
+
+### 3.4. Validación de integración de APP01
+
+Después del reinicio, se verificó la pertenencia al dominio:
+
+```powershell
+Get-CimInstance Win32_ComputerSystem |
+Select-Object Name, Domain, PartOfDomain
+```
+
+Resultado esperado:
+
+| Name | Domain | PartOfDomain |
+|---|---|---|
+| APP01 | empresa.test | True |
+
+Se verificó también la relación de confianza con el dominio:
+
+```powershell
+nltest /sc_verify:empresa.test
+```
+
+La validación devolvió `NERR_Success`.
+
+### 3.5. Organización de APP01 en Active Directory
+
+Desde DC01 se trasladó el objeto de equipo APP01 a la OU `Servidores`:
 
 ```powershell
 Move-ADObject `
@@ -230,7 +150,53 @@ Move-ADObject `
 -TargetPath "OU=Servidores,OU=Empresa,DC=empresa,DC=test"
 ```
 
-**Mover FILE01:**
+Se comprobó su ubicación mediante:
+
+```powershell
+Get-ADComputer APP01 |
+Select-Object Name, DistinguishedName
+```
+
+La ruta esperada es:
+
+```text
+CN=APP01,OU=Servidores,OU=Empresa,DC=empresa,DC=test
+```
+
+### 3.6. Preparación e incorporación de FILE01
+
+Se instaló Windows Server y se configuró el nombre del equipo como `FILE01`.
+
+Se estableció la siguiente configuración de red:
+
+| Parámetro | Valor |
+|---|---|
+| Nombre | FILE01 |
+| IPv4 | 192.168.100.30 |
+| Máscara | 255.255.255.0 |
+| Gateway | 192.168.100.2 |
+| DNS | 192.168.100.10 |
+
+Se verificó la conectividad con DC01, la resolución DNS del dominio y la localización del controlador de dominio.
+
+Posteriormente, se incorporó FILE01 al dominio `empresa.test` mediante PowerShell:
+
+```powershell
+Add-Computer -DomainName "empresa.test" -Credential (Get-Credential) -Restart
+```
+
+Se proporcionaron credenciales autorizadas del dominio y se reinició el servidor.
+
+### 3.7. Organización de FILE01 en Active Directory
+
+Desde DC01 se verificó el objeto de equipo:
+
+```powershell
+Get-ADComputer FILE01 |
+Select-Object Name, DistinguishedName
+```
+
+Si el objeto se encontraba en el contenedor predeterminado `Computers`, se trasladó a la OU `Servidores`:
 
 ```powershell
 Move-ADObject `
@@ -238,51 +204,187 @@ Move-ADObject `
 -TargetPath "OU=Servidores,OU=Empresa,DC=empresa,DC=test"
 ```
 
-Los comandos de movimiento presuponen que los objetos se encuentran en el contenedor predeterminado `Computers`. Se debe comprobar previamente el `DistinguishedName` para utilizar la ubicación real del objeto.
+La ubicación esperada es:
 
-## 4. Validación
+```text
+CN=FILE01,OU=Servidores,OU=Empresa,DC=empresa,DC=test
+```
 
-Se completó la incorporación de los dos servidores a Active Directory.
+### 3.8. Preparación de WS-USER01
 
-| Comprobación | APP01 | FILE01 |
+Se configuró la estación de trabajo con el nombre `WS-USER01` y una dirección IPv4 estática.
+
+| Parámetro | Valor |
+|---|---|
+| Nombre | WS-USER01 |
+| IPv4 | 192.168.100.40 |
+| Máscara | 255.255.255.0 |
+| Gateway | 192.168.100.2 |
+| DNS | 192.168.100.10 |
+
+Se realizaron las siguientes comprobaciones desde PowerShell:
+
+**Conectividad con DC01:**
+
+```powershell
+ping 192.168.100.10
+```
+
+**Resolución DNS del dominio:**
+
+```powershell
+nslookup empresa.test 192.168.100.10
+```
+
+**Localización del controlador de dominio:**
+
+```powershell
+nltest /dsgetdc:empresa.test /force
+```
+
+Una vez comprobada la conectividad y resolución DNS, se incorporó la estación al dominio:
+
+```powershell
+Add-Computer -DomainName "empresa.test" -Credential (Get-Credential) -Restart
+```
+
+Se proporcionaron credenciales autorizadas del dominio y se reinició el equipo.
+
+### 3.9. Preparación de WS-USER02
+
+Se configuró la segunda estación de trabajo con el nombre `WS-USER02` y una dirección IPv4 estática.
+
+| Parámetro | Valor |
+|---|---|
+| Nombre | WS-USER02 |
+| IPv4 | 192.168.100.50 |
+| Máscara | 255.255.255.0 |
+| Gateway | 192.168.100.2 |
+| DNS | 192.168.100.10 |
+
+Se realizaron las comprobaciones de conectividad y resolución DNS con DC01.
+
+Posteriormente, se incorporó al dominio mediante PowerShell:
+
+```powershell
+Add-Computer -DomainName "empresa.test" -Credential (Get-Credential) -Restart
+```
+
+Se utilizaron credenciales autorizadas del dominio y se reinició el equipo.
+
+### 3.10. Validación de las estaciones de trabajo
+
+Después de incorporar ambas estaciones al dominio, se verificó su pertenencia mediante:
+
+```powershell
+Get-CimInstance Win32_ComputerSystem |
+Select-Object Name, Domain, PartOfDomain
+```
+
+El resultado esperado para cada equipo es:
+
+| Equipo | Dominio | PartOfDomain |
 |---|---|---|
-| Windows Server instalado | Completado | Completado |
-| Hostname configurado | Completado | Completado |
-| IP estática configurada | Completado | Completado |
-| DNS interno configurado | Completado | Completado |
-| Incorporación al dominio | Completado | Completado |
-| Organización en OU Servidores | Completado | Completado |
+| WS-USER01 | empresa.test | True |
+| WS-USER02 | empresa.test | True |
 
-La estructura de Active Directory permite mantener separados los servidores y las futuras estaciones de trabajo, facilitando su administración y la aplicación de políticas de grupo.
+Se verificó la configuración de red:
+
+```powershell
+Get-NetIPConfiguration
+```
+
+También se comprobó la relación de confianza con el dominio:
+
+```powershell
+nltest /sc_verify:empresa.test
+```
+
+La validación debe devolver `NERR_Success`.
+
+### 3.11. Organización de las estaciones en Active Directory
+
+Desde el controlador de dominio DC01, se verificó que los objetos de equipo estuvieran ubicados en la OU `Workstations`.
+
+Para consultar los equipos:
+
+```powershell
+Get-ADComputer -SearchBase "OU=Workstations,OU=Empresa,DC=empresa,DC=test" -Filter * |
+Select-Object Name, Enabled, DistinguishedName |
+Format-Table -AutoSize
+```
+
+Los equipos esperados son:
+
+- WS-USER01
+- WS-USER02
+
+La ubicación correspondiente es:
+
+```text
+OU=Workstations,OU=Empresa,DC=empresa,DC=test
+```
+
+## 4. Validación general de la infraestructura
+
+La integración de los activos permite disponer de una infraestructura centralizada bajo el dominio `empresa.test`.
+
+Las siguientes comprobaciones permiten revisar la organización de los equipos desde DC01:
+
+**Servidores:**
+
+```powershell
+Get-ADComputer -SearchBase "OU=Servidores,OU=Empresa,DC=empresa,DC=test" -Filter * |
+Select-Object Name, Enabled, DistinguishedName |
+Format-Table -AutoSize
+```
+
+**Estaciones de trabajo:**
+
+```powershell
+Get-ADComputer -SearchBase "OU=Workstations,OU=Empresa,DC=empresa,DC=test" -Filter * |
+Select-Object Name, Enabled, DistinguishedName |
+Format-Table -AutoSize
+```
+
+**Todos los activos dentro de la OU Empresa:**
+
+```powershell
+Get-ADComputer -Filter * -SearchBase "OU=Empresa,DC=empresa,DC=test" |
+Select-Object Name, Enabled, DistinguishedName |
+Format-Table -AutoSize
+```
 
 ## 5. Evidencias
 
-Las capturas de pantalla se almacenan dentro de esta misma carpeta:
+Las capturas de pantalla de esta etapa se almacenan en la carpeta:
 
 `evidence/04-enterprise-asset-integration/`
 
-| Archivo | Evidencia |
+| Archivo | Descripción |
 |---|---|
-| `10-app01-domain-integration.png` | Incorporación de APP01 al dominio y ubicación en la OU Servidores. |
-| `11-file01-domain-integration.png` | Incorporación de FILE01 al dominio y ubicación en la OU Servidores. |
+| `10-app01-domain-integration.png` | Integración de APP01 al dominio y organización en la OU Servidores. |
+| `11-file01-domain-integration.png` | Integración de FILE01 al dominio y organización en la OU Servidores. |
+| `12-workstations-domain-integration.png` | Visualización conjunta de WS-USER01 y WS-USER02 dentro de la OU Workstations en Active Directory Users and Computers. |
 
-Las capturas corresponden a evidencias obtenidas durante la configuración del laboratorio.
+## 6. Resultado de la etapa
 
-## 6. Estado de la etapa
+Se ha construido una infraestructura empresarial compuesta por un controlador de dominio, dos servidores y dos estaciones de trabajo.
 
-- [x] Instalación y preparación de APP01.
-- [x] Configuración de red y DNS de APP01.
-- [x] Incorporación de APP01 al dominio.
-- [x] Organización de APP01 en la OU Servidores.
-- [x] Instalación y preparación de FILE01.
-- [x] Configuración de red y DNS de FILE01.
-- [x] Incorporación de FILE01 al dominio.
-- [x] Organización de FILE01 en la OU Servidores.
-- [ ] Incorporación de WS-USER01.
-- [ ] Incorporación de WS-USER02.
+Los activos se encuentran organizados mediante unidades organizativas en Active Directory, permitiendo una administración centralizada y una estructura que facilita la identificación de los equipos.
+
+Esta infraestructura constituye la base para continuar con la implementación de la gestión de vulnerabilidades mediante Qualys VMDR.
 
 ## 7. Próxima etapa
 
-La siguiente actividad consiste en incorporar las estaciones de trabajo WS-USER01 y WS-USER02 al dominio `empresa.test`, siguiendo el mismo procedimiento de configuración de red, DNS, validación de conectividad e integración con Active Directory.
+**Etapa 05 - Implementación de Qualys VMDR**
 
-Una vez completada la infraestructura, se avanzará hacia la instalación de Qualys Cloud Agent para comenzar el inventario de activos y la evaluación de vulnerabilidades mediante Qualys VMDR.
+Las siguientes actividades contemplan:
+
+1. Preparación de los equipos para la comunicación con la plataforma Qualys.
+2. Instalación de Qualys Cloud Agent en los activos seleccionados.
+3. Verificación del registro de los activos en la plataforma.
+4. Recopilación de información del inventario.
+5. Identificación y análisis de vulnerabilidades.
+6. Evaluación de vulnerabilidades mediante CVE y CVSS.
+7. Planificación de actividades de remediación y posterior re-test.
