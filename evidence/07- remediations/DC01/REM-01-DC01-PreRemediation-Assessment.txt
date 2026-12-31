@@ -1,0 +1,154 @@
+REM-01 | DC01 - PRE-REMEDIATION ASSESSMENT
+============================================================
+
+Project: Enterprise Vulnerability Management Lab
+Campaign: REM-01 - Windows Security Updates
+Asset: DC01
+Assessment type: Initial / pre-remediation evidence
+Collection date: 30-12-2026
+Collection path on source system: C:\REM-01-Evidence
+
+IMPORTANT
+---------
+This report records the PowerShell output supplied for the initial assessment.
+No remediation action is documented as completed.
+The output of dcdiag /test:dns was not included in the supplied transcript;
+therefore, DNS health cannot be marked as passed or failed from this report.
+
+
+1. SYSTEM INFORMATION
+---------------------
+WindowsProductName : Windows Server 2019 Standard Evaluation
+WindowsVersion     : 1809
+OsBuildNumber      : 17763
+OsArchitecture     : 64-bit
+
+
+2. ACTIVE DIRECTORY DOMAIN INFORMATION
+--------------------------------------
+DNSRoot     : empresa.test
+NetBIOSName : EMPRESA
+DomainMode  : Windows2016Domain
+PDCEmulator : DC01.empresa.test
+
+
+3. ACTIVE DIRECTORY FOREST INFORMATION
+--------------------------------------
+Name       : empresa.test
+ForestMode : Windows2016Forest
+RootDomain : empresa.test
+
+
+4. INSTALLED HOTFIXES (BASELINE)
+--------------------------------
+HotFixID  Description      InstalledOn
+KB5020374 Security Update  05-11-2022
+KB5019966 Security Update  05-11-2022
+KB5020627 Update           05-11-2022
+
+Note: These are the entries returned by Get-HotFix in the supplied output.
+This command output should not be treated as a complete inventory of every
+possible servicing package or component update.
+
+
+5. CRITICAL SERVICES
+--------------------
+Name              Status   StartType
+ADWS              Running  Automatic
+BITS              Stopped  Manual
+CryptSvc          Running  Automatic
+DNS               Running  Automatic
+KDC               Running  Automatic
+Netlogon          Running  Automatic
+NTDS              Running  Automatic
+TrustedInstaller  Running  Manual
+UsoSvc            Running  Automatic
+wuauserv          Running  Manual
+
+Observation:
+The listed Active Directory and DNS services were Running when checked.
+BITS was Stopped and configured as Manual; this alone does not establish
+that Windows Update is malfunctioning.
+
+
+6. NETWORK CONFIGURATION
+------------------------
+InterfaceAlias : Ethernet0
+IPv4Address    : 192.168.100.10
+
+The supplied output displayed IPv4DefaultGateway and DNSServer as objects,
+but did not show their actual address values. These values have not been
+inferred or added.
+
+Known lab network context:
+- DC01 address: 192.168.100.10
+- Lab subnet: 192.168.100.0/24
+- DC01 provides the domain DNS role.
+
+
+7. DNS FORWARDER CONFIGURATION
+------------------------------
+UseRootHint        : True
+Timeout(s)         : 3
+EnableReordering   : True
+IPAddress          : 1.1.1.1, 8.8.8.8
+ReorderedIPAddress : 1.1.1.1, 8.8.8.8
+
+Observation:
+The DNS Server forwarder configuration lists 1.1.1.1 and 8.8.8.8.
+This confirms the configured addresses, but does not prove that DC01 can
+successfully reach or use those forwarders.
+
+
+8. ACTIVE DIRECTORY CONNECTIVITY DIAGNOSTIC
+-------------------------------------------
+Command:
+dcdiag /test:connectivity
+
+Relevant output:
+- Home Server = DC01
+- Identified AD Forest.
+- DC01 passed test Connectivity.
+
+Result:
+The supplied diagnostic output reports that DC01 passed the Connectivity
+test. This is not a full assessment of every Active Directory health area.
+
+
+9. DNS DIAGNOSTIC
+-----------------
+Command started:
+dcdiag /test:dns
+
+The supplied transcript ends immediately after the section heading:
+"========== 9. DNS DIAGNOSTICS =========="
+
+Result:
+The diagnostic output was not supplied. Run the command again and capture
+its complete output before recording a DNS pass/fail conclusion.
+
+
+10. PRE-REMEDIATION STATUS
+--------------------------
+- OS: Windows Server 2019 Standard Evaluation, version 1809, build 17763.
+- Domain and forest information was collected.
+- Three hotfix entries were returned by Get-HotFix.
+- The listed AD DS and DNS services were Running.
+- DC01 passed dcdiag /test:connectivity.
+- DNS forwarders were configured as 1.1.1.1 and 8.8.8.8.
+- The complete DNS diagnostic result remains pending.
+- No Windows update installation or remediation outcome is confirmed here.
+
+Next evidence to collect:
+1. Complete output of dcdiag /test:dns.
+2. Actual default gateway and DNS client server addresses.
+3. DC01 Windows Update screen showing available updates before remediation.
+4. Post-update OS build and installed hotfixes after maintenance and reboot.
+
+
+11. EVIDENCE INTEGRITY NOTE
+---------------------------
+This report was prepared from the PowerShell output supplied for the
+DC01 pre-remediation assessment. Missing output is explicitly identified
+rather than reconstructed. Preserve the original PowerShell transcript
+and console captures alongside this report where possible.

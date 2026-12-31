@@ -1,0 +1,100 @@
+REM-01 | APP01
+Evidencia: Validación de versión, políticas y servicios de Windows Update
+Fecha de captura: 30/12/2026
+Equipo: APP01
+Sistema operativo: Windows Server 2019 Standard Evaluation
+Dominio: empresa.test
+
+1. VERSIÓN DE WINDOWS
+Comando:
+Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" |
+Select-Object ProductName, DisplayVersion, CurrentBuild, UBR
+
+Resultado:
+ProductName     : Windows Server 2019 Standard Evaluation
+DisplayVersion  :
+CurrentBuild    : 17763
+UBR             : 3650
+
+Interpretación:
+El sistema utiliza Windows Server 2019, compilación 17763.3650. DisplayVersion no devolvió un valor.
+
+2. POLÍTICAS DE WINDOWS UPDATE
+Comandos:
+Get-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" -ErrorAction SilentlyContinue |
+Select-Object WUServer, WUStatusServer, DoNotConnectToWindowsUpdateInternetLocations
+
+Get-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" -ErrorAction SilentlyContinue |
+Select-Object UseWUServer, AUOptions, NoAutoUpdate
+
+Resultado:
+La primera consulta no devolvió valores.
+UseWUServer : (sin valor)
+AUOptions   : 3
+NoAutoUpdate: (sin valor)
+
+Interpretación:
+No se observó un valor configurado para WUServer ni UseWUServer en las claves consultadas. AUOptions devolvió 3. Este resultado debe interpretarse junto con la configuración efectiva de Windows Update; por sí solo no demuestra que el equipo utilice WSUS ni identifica completamente el origen de las actualizaciones.
+
+3. ACTUALIZACIONES REGISTRADAS POR GET-HOTFIX
+Comando:
+Get-HotFix | Sort-Object InstalledOn -Descending |
+Format-Table HotFixID, Description, InstalledOn -AutoSize
+
+Resultado:
+KB5020374 | Security Update | 11/05/2022
+KB5019966 | Security Update | 11/05/2022
+KB5020627 | Update          | 11/05/2022
+
+Interpretación:
+Get-HotFix devolvió tres registros. Esta consulta no representa necesariamente el inventario completo de paquetes de mantenimiento instalados.
+
+4. SERVICING STACK
+Comando:
+DISM /Online /Get-Packages | findstr /i "ServicingStack"
+
+Resultado:
+Package_for_ServicingStack_3641~31bf3856ad364e35~amd64~~17763.3641.1.1
+
+Interpretación:
+Se identificó un paquete de Servicing Stack con versión 17763.3641.
+
+5. SERVICIOS RELACIONADOS CON WINDOWS UPDATE
+Comando:
+Get-Service wuauserv, bits, cryptsvc, TrustedInstaller, UsoSvc |
+Format-Table Name, Status, StartType -AutoSize
+
+Resultado:
+bits             | Stopped  | Manual
+cryptsvc         | Running  | Automatic
+TrustedInstaller | Running  | Manual
+UsoSvc           | Running  | Automatic
+wuauserv         | Running  | Manual
+
+Interpretación:
+Windows Update, Update Orchestrator, Cryptographic Services y Windows Modules Installer estaban en ejecución. BITS estaba detenido en el momento de la consulta; su estado puede variar según la actividad de transferencia.
+
+6. INFORMACIÓN DEL PROCESADOR VIRTUAL
+Comando:
+Get-CimInstance Win32_Processor |
+Select-Object Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors
+
+Resultado:
+Name                                  | Manufacturer | NumberOfCores | NumberOfLogicalProcessors
+12th Gen Intel(R) Core(TM) i5-12400F | GenuineIntel | 1             | 1
+12th Gen Intel(R) Core(TM) i5-12400F | GenuineIntel | 1             | 1
+
+Interpretación:
+Windows devolvió dos instancias de procesador virtual, cada una con un núcleo y un procesador lógico. El sistema operativo invitado informa dos procesadores lógicos en total. Esto no permite determinar por sí solo cómo se exponen las capacidades de microcódigo o mitigación del procesador físico al invitado.
+
+7. CONCLUSIÓN Y USO DE LA EVIDENCIA
+Esta evidencia documenta el estado de APP01 antes de la remediación REM-01:
+- Windows Server 2019 Standard Evaluation, compilación 17763.3650.
+- Servicing Stack identificado en 17763.3641.
+- Tres registros devueltos por Get-HotFix.
+- Servicios y políticas consultados.
+- Información del procesador virtual expuesta al sistema invitado.
+
+Estos resultados se utilizarán para planificar la validación de las actualizaciones. No demuestran que todas las vulnerabilidades estén corregidas ni que una KB concreta sea aplicable. La selección final de actualizaciones deberá contrastarse con los QID de Qualys, los requisitos previos de Microsoft y las actualizaciones ofrecidas por Windows Update.
+
+Estado de la actividad: Evaluación previa completada; instalación de actualizaciones pendiente.
