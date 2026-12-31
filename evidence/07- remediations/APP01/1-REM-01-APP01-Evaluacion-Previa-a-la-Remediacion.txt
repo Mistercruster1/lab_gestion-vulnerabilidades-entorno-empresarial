@@ -1,0 +1,162 @@
+REM-01 | APP01 - EVALUACIÓN PREVIA A LA REMEDIACIÓN
+============================================================
+
+Proyecto: Laboratorio empresarial de gestión de vulnerabilidades
+Campaña: REM-01 - Actualizaciones de seguridad de Windows
+Activo: APP01
+Tipo de evidencia: Evaluación previa a la remediación
+Fecha de captura: 30/12/2026
+Sistema operativo: Windows Server 2019 Standard Evaluation
+Dominio: empresa.test
+
+1. OBJETIVO
+-----------
+Documentar el estado inicial de APP01 antes de aplicar las actualizaciones
+de seguridad correspondientes a la campaña REM-01. Esta evaluación permite
+establecer una línea base para comparar el sistema antes y después de la
+remediación y contrastar posteriormente los resultados con Qualys VMDR.
+
+
+2. VERSIÓN DE WINDOWS
+---------------------
+Comando ejecutado:
+Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" |
+Select-Object ProductName, DisplayVersion, CurrentBuild, UBR
+
+Resultado:
+ProductName     : Windows Server 2019 Standard Evaluation
+DisplayVersion  :
+CurrentBuild    : 17763
+UBR             : 3650
+
+Interpretación:
+APP01 ejecutaba Windows Server 2019 Standard Evaluation, con compilación
+completa 17763.3650. El campo DisplayVersion no devolvió un valor en la
+consulta realizada.
+
+
+3. POLÍTICAS DE WINDOWS UPDATE
+------------------------------
+Comandos ejecutados:
+Get-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" -ErrorAction SilentlyContinue |
+Select-Object WUServer, WUStatusServer, DoNotConnectToWindowsUpdateInternetLocations
+
+Get-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" -ErrorAction SilentlyContinue |
+Select-Object UseWUServer, AUOptions, NoAutoUpdate
+
+Resultado:
+- La primera consulta no devolvió valores.
+- UseWUServer: sin valor.
+- AUOptions: 3.
+- NoAutoUpdate: sin valor.
+
+Interpretación:
+No se observaron valores configurados para WUServer ni WUStatusServer en
+las claves consultadas. UseWUServer y NoAutoUpdate tampoco devolvieron
+valores. AUOptions devolvió 3. Estos resultados deben interpretarse junto
+con la configuración efectiva de Windows Update; por sí solos no permiten
+determinar completamente el origen ni el comportamiento de las
+actualizaciones.
+
+
+4. ACTUALIZACIONES REGISTRADAS POR GET-HOTFIX
+---------------------------------------------
+Comando ejecutado:
+Get-HotFix | Sort-Object InstalledOn -Descending |
+Format-Table HotFixID, Description, InstalledOn -AutoSize
+
+Resultado:
+KB5020374 | Security Update | 11/05/2022
+KB5019966 | Security Update | 11/05/2022
+KB5020627 | Update          | 11/05/2022
+
+Interpretación:
+Get-HotFix devolvió tres registros. Esta consulta no representa
+necesariamente el inventario completo de todos los paquetes de
+mantenimiento instalados en Windows.
+
+
+5. PAQUETE DE SERVICING STACK
+-----------------------------
+Comando ejecutado:
+DISM /Online /Get-Packages | findstr /i "ServicingStack"
+
+Resultado:
+Package_for_ServicingStack_3641~31bf3856ad364e35~amd64~~17763.3641.1.1
+
+Interpretación:
+Se identificó un paquete de Servicing Stack con versión 17763.3641.
+
+
+6. SERVICIOS RELACIONADOS CON WINDOWS UPDATE
+--------------------------------------------
+Comando ejecutado:
+Get-Service wuauserv, bits, cryptsvc, TrustedInstaller, UsoSvc |
+Format-Table Name, Status, StartType -AutoSize
+
+Resultado:
+Nombre             Estado    Tipo de inicio
+bits               Stopped   Manual
+cryptsvc           Running   Automatic
+TrustedInstaller   Running   Manual
+UsoSvc             Running   Automatic
+wuauserv           Running   Manual
+
+Interpretación:
+Windows Update, Update Orchestrator, Cryptographic Services y Windows
+Modules Installer estaban en ejecución durante la consulta. BITS estaba
+detenido en ese momento y configurado como Manual. Este estado puede
+variar según la actividad de transferencia y, por sí solo, no demuestra
+un fallo de Windows Update.
+
+
+7. INFORMACIÓN DEL PROCESADOR VIRTUAL
+-------------------------------------
+Comando ejecutado:
+Get-CimInstance Win32_Processor |
+Select-Object Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors
+
+Resultado:
+Name                                  Manufacturer  NumberOfCores  NumberOfLogicalProcessors
+12th Gen Intel(R) Core(TM) i5-12400F GenuineIntel   1              1
+12th Gen Intel(R) Core(TM) i5-12400F GenuineIntel   1              1
+
+Interpretación:
+Windows devolvió dos instancias de procesador virtual, cada una con un
+núcleo y un procesador lógico. El sistema operativo invitado informa dos
+procesadores lógicos en total. Este resultado no permite determinar por sí
+solo cómo se exponen al sistema invitado las capacidades de microcódigo o
+las mitigaciones del procesador físico.
+
+
+8. CONCLUSIÓN DE LA EVALUACIÓN PREVIA
+-------------------------------------
+La evaluación inicial de APP01 registró:
+- Windows Server 2019 Standard Evaluation, compilación 17763.3650.
+- Un paquete de Servicing Stack con versión 17763.3641.
+- Tres registros devueltos por Get-HotFix.
+- Los valores disponibles de las políticas de Windows Update.
+- El estado de los servicios relacionados con Windows Update.
+- La información de procesador virtual expuesta al sistema operativo.
+
+Esta información constituye la línea base técnica previa a la remediación.
+Se utilizará para comparar el estado del activo después de instalar las
+actualizaciones y para analizar los resultados de una nueva evaluación
+de vulnerabilidades en Qualys VMDR.
+
+La presencia o ausencia de una KB en Get-HotFix no demuestra por sí sola
+que una vulnerabilidad específica esté corregida ni determina la
+aplicabilidad de una actualización. La selección de actualizaciones debe
+contrastarse con los QID detectados, los requisitos previos de Microsoft
+y las actualizaciones ofrecidas por Windows Update.
+
+Estado de la actividad: Evaluación previa completada; remediación pendiente.
+
+
+9. UBICACIÓN DE LA EVIDENCIA
+----------------------------
+Ruta recomendada en el repositorio:
+
+evidence/07-vulnerability-remediation/REM-01-windows-security-updates/
+  APP01/01-pre-remediation-assessment/
+    REM-01-APP01-Evaluacion-Previa-a-la-Remediacion.txt

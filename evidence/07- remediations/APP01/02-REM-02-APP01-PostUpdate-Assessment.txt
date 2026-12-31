@@ -1,0 +1,121 @@
+CAMPAÑA REM-02 – ACTUALIZACIÓN DE SEGURIDAD DE VMWARE TOOLS
+EVALUACIÓN POSTERIOR A LA ACTUALIZACIÓN – APP01
+
+1. INFORMACIÓN GENERAL
+
+Activo: APP01
+Sistema operativo: Microsoft Windows Server 2019 Standard Evaluation
+Versión del sistema operativo: 10.0.17763
+Build: 17763
+Arquitectura: 64-bit
+Componente actualizado: VMware Tools
+Fecha de instalación informada por Windows: 2026-12-31
+
+Objetivo:
+Documentar la verificación técnica realizada en APP01 después de actualizar VMware Tools desde la versión 12.5.3 a la versión 12.5.6, como parte de la campaña de remediación REM-02.
+
+2. RESULTADO DE LA ACTUALIZACIÓN
+
+La consulta del registro de desinstalación de Windows identificó:
+
+- DisplayName: VMware Tools
+- DisplayVersion: 12.5.6.25941300
+- Publisher: VMware, Inc.
+- InstallDate: 20261231
+
+La versión del ejecutable principal vmtoolsd.exe fue verificada en:
+
+C:\Program Files\VMware\VMware Tools\vmtoolsd.exe
+
+Resultados:
+- FileVersion: 12.5.6.52812
+- ProductVersion: 12.5.6 build-25941300
+
+Estos resultados confirman que la versión instalada y el ejecutable principal corresponden a VMware Tools 12.5.6, build 25941300.
+
+3. ESTADO DE LOS SERVICIOS
+
+Se consultaron los servicios de VMware mediante Win32_Service.
+
+| Nombre del servicio | Nombre descriptivo | Estado | Tipo de inicio |
+|---|---|---|---|
+| VM3DService | VMware SVGA Helper Service | Running | Auto |
+| VGAuthService | VMware Alias Manager and Ticket Service | Running | Auto |
+| VMTools | VMware Tools | Running | Auto |
+| vmvss | VMware Snapshot Provider | Stopped | Manual |
+
+Los tres servicios principales VM3DService, VGAuthService y VMTools se encontraban en ejecución. El servicio vmvss estaba detenido y configurado con inicio Manual. Este estado, por sí solo, no constituye evidencia de una falla de la actualización.
+
+4. VALIDACIÓN DEL SISTEMA OPERATIVO
+
+La consulta a Win32_OperatingSystem devolvió:
+
+- Caption: Microsoft Windows Server 2019 Standard Evaluation
+- Version: 10.0.17763
+- BuildNumber: 17763
+- OSArchitecture: 64-bit
+
+No se observaron cambios en la versión o arquitectura del sistema operativo como resultado de las comprobaciones realizadas.
+
+5. COMPROBACIÓN DE REINICIO PENDIENTE
+
+Se consultaron las siguientes claves del registro:
+
+- Component Based Servicing\RebootPending
+- WindowsUpdate\Auto Update\RebootRequired
+
+Resultados:
+
+- ComponentBasedServicingRebootPending: False
+- WindowsUpdateRebootRequired: False
+
+En estas dos ubicaciones no se identificaron indicadores de reinicio pendiente. Esta comprobación no sustituye la revisión de cualquier solicitud de reinicio que pudiera haber comunicado el instalador.
+
+6. CONECTIVIDAD CON EL CONTROLADOR DE DOMINIO
+
+Se ejecutó Test-Connection contra DC01, dirección IP 192.168.100.10, con cuatro solicitudes.
+
+Resultado:
+- Respuestas recibidas: 4 de 4.
+- Dirección de destino: 192.168.100.10.
+- No se observaron pérdidas de paquetes en esta prueba.
+
+La conectividad IP entre APP01 y DC01 se mantuvo operativa durante la validación.
+
+7. INCIDENCIAS DURANTE LA EJECUCIÓN DE LOS COMANDOS
+
+En la consola se produjo un mensaje indicando que el término else no era reconocido. Esto ocurrió porque el bloque else se introdujo después de haber ejecutado y cerrado el bloque if de forma independiente.
+
+El error corresponde a la forma de ejecución del comando en PowerShell y no indica una falla de VMware Tools. La existencia del ejecutable y su versión se verificaron correctamente mediante la salida de Get-Item.
+
+8. CONCLUSIÓN DE LA VERIFICACIÓN POSTERIOR
+
+Las comprobaciones realizadas confirman que:
+
+- VMware Tools quedó instalado en la versión 12.5.6.25941300.
+- El ejecutable vmtoolsd.exe corresponde a la versión 12.5.6.52812.
+- Los servicios principales de VMware Tools se encuentran en ejecución.
+- APP01 conserva Windows Server 2019 Standard Evaluation, build 17763, arquitectura de 64 bits.
+- No se detectaron indicadores de reinicio pendiente en las dos claves del registro consultadas.
+- La conectividad con DC01 (192.168.100.10) respondió correctamente a las cuatro solicitudes de prueba.
+
+Por lo tanto, la actualización de VMware Tools en APP01 se considera instalada y técnicamente verificada a nivel local.
+
+La remediación de las vulnerabilidades asociadas no debe declararse cerrada únicamente con esta comprobación. El cierre requiere ejecutar y completar una nueva evaluación de vulnerabilidades en Qualys, comprobar la recepción de los resultados y verificar individualmente el estado de los QID originales:
+
+- QID 389819 – VMware Tools Denial-of-Service
+- QID 386741 – VMware Tools Local Privilege Escalation
+- QID 389766 – VMware Tools SAML Token Signature Bypass
+- QID 385437 – VMware Tools Improper Authorization
+
+9. UBICACIÓN DE LA EVIDENCIA ORIGINAL
+
+Transcript generado en APP01:
+
+C:\REM-02-Evidence\04-Post-Update-Verification\REM-02-APP01-PostUpdate-Validation.txt
+
+Ubicación recomendada dentro del repositorio del proyecto:
+
+evidence/07-vulnerability-remediation/REM-02-vmware-tools-security-update/04-post-remediation-verification/REM-02-APP01-PostUpdate-Assessment.txt
+
+Fin del documento.

@@ -1,0 +1,159 @@
+============================================================
+REM-01 - VALIDACIÓN POSTERIOR A LA REMEDIACIÓN
+Activo: APP01
+Sistema operativo: Windows Server 2019 Standard Evaluation
+Campaña: Windows Security Updates
+============================================================
+
+1. OBJETIVO
+
+Documentar y verificar el estado de APP01 después de implementar
+las actualizaciones de seguridad correspondientes a la campaña REM-01.
+
+La validación contempla:
+- Identificación de la versión y compilación del sistema.
+- Verificación de las actualizaciones instaladas.
+- Estado de los servicios relacionados con Windows Update.
+- Conectividad con el controlador de dominio DC01.
+- Resolución DNS del controlador de dominio.
+- Comprobación de indicadores de reinicio pendiente.
+
+2. INFORMACIÓN DEL SISTEMA
+
+Equipo: APP01
+Sistema operativo: Windows Server 2019 Standard Evaluation
+Versión: 1809
+Arquitectura: 64-bit
+CurrentBuild: 17763
+UBR: 9625
+
+Compilación completa: 17763.9625
+
+3. ACTUALIZACIONES INSTALADAS
+
+Se ejecutó Get-HotFix para consultar las actualizaciones registradas
+en el sistema.
+
+Resultados:
+- KB5122875 - Security Update
+- KB5134639 - Security Update
+- KB5143582 - Security Update
+- KB5137290 - Update
+- KB4589208 - Update
+- KB5020374 - Security Update
+
+La actualización KB5143582 aparece registrada como instalada
+en el sistema.
+
+4. ESTADO DE LOS SERVICIOS WINDOWS UPDATE
+
+BITS:
+Estado: Running
+Tipo de inicio: Automatic
+
+Cryptographic Services (cryptsvc):
+Estado: Running
+Tipo de inicio: Automatic
+
+Windows Modules Installer (TrustedInstaller):
+Estado: Running
+Tipo de inicio: Manual
+
+Update Orchestrator Service (UsoSvc):
+Estado: Running
+Tipo de inicio: Automatic
+
+Windows Update (wuauserv):
+Estado: Running
+Tipo de inicio: Manual
+
+Los servicios consultados se encuentran en ejecución.
+
+5. CONECTIVIDAD CON EL CONTROLADOR DE DOMINIO
+
+Comando ejecutado:
+Test-Connection 192.168.100.10 -Count 4
+
+Resultados:
+Equipo origen: APP01
+Destino: 192.168.100.10
+Paquetes enviados: 4
+Respuestas recibidas: 4
+Tiempo de respuesta informado: 0 ms
+
+Resultado: CONECTIVIDAD EXITOSA.
+
+APP01 mantiene conectividad IP con el controlador de dominio DC01.
+
+6. VALIDACIÓN DE RESOLUCIÓN DNS
+
+Comando ejecutado:
+Resolve-DnsName dc01.empresa.test
+
+Resultados:
+Nombre: dc01.empresa.test
+Tipo de registro: A
+Dirección IP: 192.168.100.10
+
+Resultado: RESOLUCIÓN DNS EXITOSA.
+
+El nombre FQDN del controlador de dominio se resuelve correctamente
+desde APP01.
+
+7. COMPROBACIÓN DE REINICIO PENDIENTE
+
+Se verificaron los siguientes indicadores del registro de Windows:
+
+Component Based Servicing Reboot Pending: False
+Windows Update Reboot Required: False
+
+Resultado:
+No se identificaron indicadores de reinicio pendiente en las dos
+ubicaciones consultadas.
+
+8. ANÁLISIS DE RESULTADOS
+
+Después de implementar las actualizaciones de seguridad, APP01
+presenta la compilación 17763.9625.
+
+La consulta Get-HotFix confirma que KB5143582 y otras actualizaciones
+aparecen registradas como instaladas.
+
+Los servicios relacionados con Windows Update se encuentran
+en ejecución.
+
+También se verificó que APP01 mantiene conectividad IP y resolución
+DNS hacia el controlador de dominio DC01.
+
+Los indicadores consultados no muestran un reinicio pendiente.
+
+Estos resultados permiten confirmar que la instalación de
+actualizaciones fue realizada y que el sistema mantiene sus funciones
+básicas de comunicación con el dominio.
+
+9. CONCLUSIÓN
+
+La validación técnica posterior a la actualización de APP01 fue
+satisfactoria para los controles ejecutados.
+
+Se confirma:
+- Compilación Windows: 17763.9625.
+- KB5143582 registrada como instalada.
+- Servicios Windows Update en ejecución.
+- Conectividad con DC01.
+- Resolución DNS correcta.
+- Sin indicadores de reinicio pendiente en las claves consultadas.
+
+ESTADO DE LA REMEDIACIÓN:
+
+Instalación de actualizaciones: COMPLETADA.
+Validación técnica del sistema: SATISFACTORIA.
+Validación mediante Qualys: PENDIENTE.
+
+La campaña REM-01 no debe considerarse cerrada hasta realizar una
+nueva evaluación de vulnerabilidades con Qualys VMDR y comparar los
+resultados con la evaluación inicial del activo APP01.
+
+============================================================
+FIN DEL DOCUMENTO
+============================================================

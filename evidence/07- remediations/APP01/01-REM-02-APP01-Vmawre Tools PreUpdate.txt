@@ -1,0 +1,156 @@
+REM-02 - EVALUACIÓN PREVIA A LA REMEDIACIÓN DE VMWARE TOOLS
+=========================================================
+
+1. INFORMACIÓN GENERAL
+---------------------
+Identificador de campaña: REM-02
+Nombre de campaña: Actualización de seguridad de VMware Tools
+Equipo objetivo: APP01
+Nombre de dominio: APP01.empresa.test
+Dirección IP: 192.168.100.20
+Sistema operativo: Windows Server 2019 Standard Evaluation
+Versión del sistema operativo: 1809
+Compilación del sistema operativo: 17763
+Componente evaluado: VMware Tools
+Versión inicial: 12.5.3
+Compilación de VMware Tools: 24819442
+Fecha de evaluación: 31-12-2026
+Hora de evaluación: 07:57
+Estado de la evaluación: Completada
+
+2. OBJETIVO
+-----------
+Establecer y documentar el estado inicial de VMware Tools instalado en APP01 antes de implementar las acciones de remediación relacionadas con las vulnerabilidades identificadas mediante Qualys VMDR.
+
+Los objetivos específicos son:
+- Identificar la versión instalada de VMware Tools.
+- Verificar la versión del archivo ejecutable y la compilación del producto.
+- Identificar los servicios de Windows relacionados con VMware.
+- Registrar el estado y la configuración de inicio de dichos servicios.
+- Confirmar la versión y arquitectura del sistema operativo.
+- Conservar evidencia técnica para comparar el estado anterior y posterior a la remediación.
+
+3. INVENTARIO INICIAL DE VMWARE TOOLS
+-------------------------------------
+La versión instalada se verificó mediante las propiedades del archivo ejecutable y la información almacenada en el registro de Windows.
+
+Producto: VMware Tools
+Versión registrada: 12.5.3.24819442
+Versión del producto: 12.5.3 build-24819442
+Versión del archivo: 12.5.3.52671
+Fabricante: VMware, Inc.
+Fecha de instalación: 15-12-2026
+Directorio de instalación: C:\Program Files\VMware\VMware Tools\
+Archivo ejecutable: C:\Program Files\VMware\VMware Tools\vmtoolsd.exe
+
+Los resultados obtenidos mediante el registro de Windows y las propiedades del ejecutable son consistentes respecto de la versión instalada.
+
+4. EVALUACIÓN DE LOS SERVICIOS DE VMWARE
+----------------------------------------
+Se identificaron los siguientes servicios relacionados con VMware en APP01:
+
+Servicio: VGAuthService
+Descripción: VMware Alias Manager and Ticket Service
+Estado: En ejecución
+Tipo de inicio: Automático
+
+Servicio: VM3DService
+Descripción: VMware SVGA Helper Service
+Estado: En ejecución
+Tipo de inicio: Automático
+
+Servicio: VMTools
+Descripción: VMware Tools
+Estado: En ejecución
+Tipo de inicio: Automático
+
+Servicio: vmvss
+Descripción: VMware Snapshot Provider
+Estado: Detenido
+Tipo de inicio: Manual
+
+OBSERVACIONES:
+- El servicio principal de VMware Tools (VMTools) se encontraba en ejecución.
+- VMware Alias Manager and Ticket Service (VGAuthService) también estaba en ejecución.
+- VMware SVGA Helper Service (VM3DService) estaba operativo.
+- VMware Snapshot Provider (vmvss) se encontraba detenido y configurado para inicio manual.
+- Durante esta evaluación no se realizaron modificaciones en los servicios ni en su configuración.
+
+La presencia y ejecución de VGAuthService es relevante para analizar la vulnerabilidad de denegación de servicio asociada al aviso VMSA-2026-0011.
+
+5. EVALUACIÓN DEL SISTEMA OPERATIVO
+-----------------------------------
+Nombre del equipo: APP01
+Sistema operativo: Windows Server 2019 Standard Evaluation
+Versión: 1809
+Compilación: 17763
+Arquitectura: 64 bits
+
+La información fue obtenida mediante comandos de PowerShell.
+
+6. CONTEXTO DE VULNERABILIDADES IDENTIFICADAS POR QUALYS
+--------------------------------------------------------
+La evaluación inicial de Qualys VMDR identificó cuatro vulnerabilidades relacionadas con VMware Tools en APP01:
+
+QID: 389819
+Vulnerabilidad: VMware Tools Denial-of-Service Vulnerability
+Severidad: 3
+Estado inicial: Confirmada
+
+QID: 386741
+Vulnerabilidad: VMware Tools Local Privilege Escalation
+Severidad: 4
+Estado inicial: Potencial
+
+QID: 389766
+Vulnerabilidad: VMware Tools SAML Token Signature Bypass
+Severidad: 3
+Estado inicial: Potencial
+
+QID: 385437
+Vulnerabilidad: VMware Tools Improper Authorization
+Severidad: 4
+Estado inicial: Confirmada
+
+La versión inicial de VMware Tools, 12.5.3, se registró como referencia para analizar las vulnerabilidades y seleccionar una versión corregida.
+
+Los estados y niveles de severidad corresponden a los resultados iniciales de Qualys. Su permanencia o resolución deberá comprobarse mediante una nueva evaluación después de implementar la actualización.
+
+7. RECOLECCIÓN DE EVIDENCIAS
+----------------------------
+La evaluación se realizó directamente en APP01 mediante PowerShell.
+
+Se recopilaron los siguientes antecedentes:
+- Identificación del sistema operativo.
+- Versión del ejecutable vmtoolsd.exe.
+- Información de instalación de VMware Tools almacenada en el registro.
+- Servicios de Windows asociados a VMware.
+- Estado y tipo de inicio de los servicios.
+- Arquitectura del sistema operativo.
+- Fecha y hora de la evaluación.
+
+EVIDENCIA GENERADA:
+Archivo: 01-VMware-Tools-PreUpdate-Baseline.txt
+Descripción: Transcripción de PowerShell con los resultados de la evaluación inicial del sistema y VMware Tools.
+
+Ubicación en el repositorio:
+evidence/07-vulnerability-remediation/REM-02-vmware-tools-security-update/01-pre-remediation-assessment/
+
+Ubicación original en APP01:
+C:\REM-02-Evidence\01-VMware-Tools-PreUpdate-Baseline.txt
+
+8. CONCLUSIÓN DE LA EVALUACIÓN PREVIA
+-------------------------------------
+La evaluación inicial permitió confirmar que APP01 ejecutaba VMware Tools versión 12.5.3, compilación 24819442, sobre Windows Server 2019 Standard Evaluation de 64 bits.
+
+Se verificó que los principales servicios de VMware Tools, incluyendo VMTools y VGAuthService, se encontraban en ejecución al momento de la evaluación.
+
+La versión instalada y la configuración de los servicios quedaron registradas como línea base técnica para comparar los resultados posteriores a la actualización.
+
+Estado de la campaña: Pendiente de remediación.
+
+Durante esta etapa no se realizaron actualizaciones ni modificaciones en VMware Tools.
+
+La siguiente fase contempla validar la versión corregida recomendada por el fabricante frente a los cuatro QID identificados, obtener el instalador correspondiente y preparar su implementación en APP01.
+
+FIN DEL DOCUMENTO

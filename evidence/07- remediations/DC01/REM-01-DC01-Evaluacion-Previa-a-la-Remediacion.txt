@@ -1,0 +1,225 @@
+REM-01 | DC01 - EVALUACIÓN PREVIA A LA REMEDIACIÓN
+============================================================
+
+Proyecto: Laboratorio empresarial de gestión de vulnerabilidades
+Campaña: REM-01 - Actualizaciones de seguridad de Windows
+Activo: DC01
+Tipo de evidencia: Evaluación previa a la remediación
+Fecha de captura: 30/12/2026
+Sistema operativo: Windows Server 2019 Standard Evaluation
+Dominio: empresa.test
+
+1. OBJETIVO
+-----------
+Documentar el estado inicial de DC01 antes de aplicar las actualizaciones
+de seguridad correspondientes a la campaña REM-01. Esta evaluación
+establece una línea base para comparar el sistema antes y después de la
+remediación, considerando además su función de controlador de dominio y
+servidor DNS.
+
+
+2. INFORMACIÓN DEL SISTEMA OPERATIVO
+------------------------------------
+Comando ejecutado:
+Get-ComputerInfo |
+Select-Object WindowsProductName, WindowsVersion, OsBuildNumber, OsArchitecture
+
+Resultado:
+WindowsProductName : Windows Server 2019 Standard Evaluation
+WindowsVersion     : 1809
+OsBuildNumber      : 17763
+OsArchitecture     : 64-bit
+
+Interpretación:
+DC01 ejecutaba Windows Server 2019 Standard Evaluation, versión 1809,
+compilación base 17763 y arquitectura de 64 bits.
+
+
+3. INFORMACIÓN DEL DOMINIO
+--------------------------
+Comando ejecutado:
+Get-ADDomain | Format-List DNSRoot, NetBIOSName, DomainMode, PDCEmulator
+
+Resultado:
+DNSRoot     : empresa.test
+NetBIOSName : EMPRESA
+DomainMode  : Windows2016Domain
+PDCEmulator : DC01.empresa.test
+
+Interpretación:
+DC01 pertenece al dominio empresa.test, cuyo nombre NetBIOS es EMPRESA.
+El nivel funcional del dominio informado es Windows2016Domain. DC01 figura
+como emulador PDC.
+
+
+4. INFORMACIÓN DEL BOSQUE
+-------------------------
+Comando ejecutado:
+Get-ADForest | Format-List Name, ForestMode, RootDomain
+
+Resultado:
+Name       : empresa.test
+ForestMode : Windows2016Forest
+RootDomain : empresa.test
+
+Interpretación:
+El nombre y dominio raíz del bosque es empresa.test. El nivel funcional
+del bosque informado es Windows2016Forest.
+
+
+5. ACTUALIZACIONES REGISTRADAS POR GET-HOTFIX
+---------------------------------------------
+Comando ejecutado:
+Get-HotFix |
+Sort-Object InstalledOn -Descending |
+Format-Table HotFixID, Description, InstalledOn -AutoSize
+
+Resultado:
+KB5020374 | Security Update | 05/11/2022
+KB5019966 | Security Update | 05/11/2022
+KB5020627 | Update          | 05/11/2022
+
+Interpretación:
+Get-HotFix devolvió tres registros. Esta consulta no representa
+necesariamente el inventario completo de todos los paquetes de
+mantenimiento instalados en Windows.
+
+
+6. ESTADO DE SERVICIOS CRÍTICOS
+-------------------------------
+Comando ejecutado:
+Get-Service NTDS, DNS, Netlogon, KDC, ADWS, wuauserv, bits, cryptsvc, UsoSvc, TrustedInstaller |
+Format-Table Name, Status, StartType -AutoSize
+
+Resultado:
+Nombre             Estado    Tipo de inicio
+ADWS               Running   Automatic
+bits               Stopped   Manual
+cryptsvc           Running   Automatic
+DNS                Running   Automatic
+KDC                Running   Automatic
+Netlogon           Running   Automatic
+NTDS               Running   Automatic
+TrustedInstaller   Running   Manual
+UsoSvc             Running   Automatic
+wuauserv           Running   Manual
+
+Interpretación:
+Los servicios NTDS, DNS, Netlogon, KDC y ADWS estaban en ejecución
+durante la consulta. Estos servicios son relevantes para las funciones
+de Active Directory y DNS de DC01. BITS estaba detenido y configurado
+como Manual; este estado por sí solo no demuestra un fallo de Windows
+Update.
+
+
+7. CONFIGURACIÓN DE RED
+-----------------------
+Comando ejecutado:
+Get-NetIPConfiguration |
+Format-List InterfaceAlias, IPv4Address, IPv4DefaultGateway, DNSServer
+
+Resultado visible:
+InterfaceAlias : Ethernet0
+IPv4Address    : 192.168.100.10
+
+La salida también mostró objetos para IPv4DefaultGateway y DNSServer,
+pero no presentó sus direcciones IP en el texto compartido.
+
+Contexto de red del laboratorio:
+- Dirección IP de DC01: 192.168.100.10
+- Subred del laboratorio: 192.168.100.0/24
+- DC01 cumple la función de DNS interno del dominio.
+
+Interpretación:
+La dirección IPv4 de DC01 quedó identificada. Las direcciones de gateway
+y DNS del cliente no se consignan porque no fueron visibles en la salida
+compartida del comando.
+
+
+8. CONFIGURACIÓN DE REENVÍO DNS
+-------------------------------
+Comando ejecutado:
+Get-DnsServerForwarder
+
+Resultado:
+UseRootHint        : True
+Timeout(s)         : 3
+EnableReordering   : True
+IPAddress          : 1.1.1.1, 8.8.8.8
+ReorderedIPAddress : 1.1.1.1, 8.8.8.8
+
+Interpretación:
+La configuración del servidor DNS muestra los reenviadores 1.1.1.1 y
+8.8.8.8 y el uso de sugerencias de raíz habilitado. Esta salida confirma
+las direcciones configuradas, pero no demuestra que DC01 pueda
+comunicarse correctamente con esos servidores ni que las consultas
+externas se resuelvan con éxito.
+
+
+9. DIAGNÓSTICO DE CONECTIVIDAD DE ACTIVE DIRECTORY
+--------------------------------------------------
+Comando ejecutado:
+dcdiag /test:connectivity
+
+Resultado compartido:
+- Servidor principal identificado: DC01.
+- Bosque de Active Directory identificado.
+- DC01 passed test Connectivity.
+
+Interpretación:
+DC01 superó la prueba de conectividad ejecutada por DCDIAG. Este
+resultado corresponde únicamente a la prueba indicada y no representa
+una validación completa de todas las funciones de Active Directory.
+
+
+10. DIAGNÓSTICO DNS
+-------------------
+Comando iniciado:
+dcdiag /test:dns
+
+Estado de la evidencia:
+La salida compartida termina inmediatamente después del encabezado de
+la sección de diagnóstico DNS. No se proporcionó el resultado completo
+del comando.
+
+Interpretación:
+No es posible establecer con esta evidencia si la prueba DNS fue
+superada o presentó errores. Se debe volver a ejecutar el comando y
+guardar su salida completa antes de registrar una conclusión sobre
+el estado del diagnóstico DNS.
+
+
+11. CONCLUSIÓN DE LA EVALUACIÓN PREVIA
+--------------------------------------
+La evaluación inicial de DC01 registró:
+- Windows Server 2019 Standard Evaluation, versión 1809, compilación 17763.
+- Dominio empresa.test y nombre NetBIOS EMPRESA.
+- Nivel funcional del dominio Windows2016Domain.
+- Nivel funcional del bosque Windows2016Forest.
+- Tres registros devueltos por Get-HotFix.
+- Estado de los servicios de Active Directory, DNS y Windows Update.
+- Dirección IPv4 192.168.100.10.
+- Reenviadores DNS configurados como 1.1.1.1 y 8.8.8.8.
+- Resultado satisfactorio de dcdiag /test:connectivity.
+- Resultado completo de dcdiag /test:dns pendiente de recopilar.
+
+Esta información constituye la línea base técnica previa a la remediación.
+Debido a que DC01 es controlador de dominio y servidor DNS, después de
+instalar las actualizaciones también se deberá comprobar el estado de
+los servicios y ejecutar nuevamente las pruebas de diagnóstico.
+
+La información recopilada no demuestra que las vulnerabilidades
+detectadas por Qualys estén corregidas. La validación de remediación
+deberá realizarse mediante una nueva evaluación de vulnerabilidades y
+la comparación de los QID iniciales con los resultados posteriores.
+
+Estado de la actividad: Evaluación previa completada; remediación pendiente.
+
+
+12. UBICACIÓN DE LA EVIDENCIA
+-----------------------------
+Ruta recomendada en el repositorio:
+
+evidence/07-vulnerability-remediation/REM-01-windows-security-updates/
+  DC01/01-pre-remediation-assessment/
+    REM-01-DC01-Evaluacion-Previa-a-la-Remediacion.txt
