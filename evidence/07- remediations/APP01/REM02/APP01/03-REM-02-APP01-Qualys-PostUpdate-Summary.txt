@@ -1,0 +1,122 @@
+CAMPAÑA REM-02 – ACTUALIZACIÓN DE SEGURIDAD DE VMWARE TOOLS
+RESUMEN DE RESULTADOS Y COMPARACIÓN POSTERIOR – APP01
+
+Fecha del reporte Qualys posterior: 31-12-2026
+Hora indicada en el reporte: 08:32 AM GMT-0300
+Activo objeto de la campaña: APP01
+Componente actualizado: VMware Tools
+Versión anterior: 12.5.3.24819442
+Versión posterior: 12.5.6.25941300
+
+1. OBJETIVO
+
+Documentar los resultados obtenidos en la campaña REM-02, cuyo objetivo fue actualizar VMware Tools en APP01 y verificar posteriormente el estado de las detecciones de vulnerabilidades identificadas por Qualys.
+
+2. ACTUALIZACIÓN IMPLEMENTADA
+
+La actualización se realizó sobre la instalación existente de VMware Tools, sin desinstalación manual previa.
+
+La verificación local posterior confirmó:
+
+- DisplayVersion: 12.5.6.25941300
+- vmtoolsd.exe FileVersion: 12.5.6.52812
+- vmtoolsd.exe ProductVersion: 12.5.6 build-25941300
+- VMTools: Running
+- VGAuthService: Running
+- VM3DService: Running
+- vmvss: Stopped, inicio Manual
+
+El sistema operativo continuó siendo Windows Server 2019 Standard Evaluation, versión 10.0.17763, build 17763, arquitectura 64-bit.
+
+Las comprobaciones de las claves de reinicio consultadas devolvieron False:
+- ComponentBasedServicingRebootPending
+- WindowsUpdateRebootRequired
+
+La prueba de conectividad desde APP01 hacia DC01 (192.168.100.10) obtuvo cuatro respuestas de cuatro solicitudes.
+
+3. DETECCIONES INICIALES DE VMWARE TOOLS
+
+En la evaluación previa de APP01 se habían identificado los siguientes QID:
+
+- QID 389819 – VMware Tools Denial-of-Service Vulnerability – Severity 3, Confirmed.
+- QID 386741 – VMware Tools Local Privilege Escalation – Severity 4, Potential.
+- QID 389766 – VMware Tools SAML Token Signature Bypass – Severity 3, Potential.
+- QID 385437 – VMware Tools Improper Authorization – Severity 4, Confirmed.
+
+Total inicial: 4 QID relacionados con VMware Tools.
+
+4. RESULTADO DEL REPORTE POSTERIOR DE QUALYS
+
+El archivo AV_asset_vulnerabilities_umayr5np_20261231.csv indica un total de 6 detecciones y contiene estos QID:
+
+- 378332 – Microsoft WinVerifyTrust Signature Validation Vulnerability – Severity 4.
+- 91462 – Microsoft Windows Security Update Registry Key Configuration Missing (ADV180012) (Spectre/Meltdown Variant 4) – Severity 4.
+- 105228 – Built-in Guest Account Not Renamed at Windows Target System – Severity 3.
+- 90043 – SMB Signing Disabled or SMB Signing Not Required – Severity 3.
+- 378985 – Birthday attacks against Transport Layer Security (TLS) ciphers with 64bit block size Vulnerability (Sweet32) – Severity 3.
+- 90044 – Allowed Null Session – Severity 3.
+
+Los cuatro QID iniciales de VMware Tools (389819, 386741, 389766 y 385437) no aparecen en las seis detecciones incluidas en este reporte posterior.
+
+5. COMPARACIÓN DE RESULTADOS
+
+Evaluación previa posterior a Windows Update:
+- 10 QID únicos en APP01.
+- 7 Confirmed.
+- 3 Potential.
+- Severidad 4: 4 QID.
+- Severidad 3: 6 QID.
+
+Reporte Qualys del 31-12-2026:
+- 6 detecciones/QID listados.
+- Severidad 4: 2.
+- Severidad 3: 4.
+- Los cuatro QID asociados a VMware Tools no aparecen en el reporte.
+
+Diferencia numérica observada:
+- 10 QID únicos en la evaluación previa.
+- 6 detecciones en el reporte posterior.
+- Diferencia: 4 detecciones menos, equivalente a una reducción numérica del 40%.
+
+IMPORTANTE – LIMITACIÓN DE ALCANCE:
+El CSV posterior no incluye una columna visible con hostname, IP o identificador del activo que permita demostrar por sí sola que el reporte está limitado exclusivamente a APP01. Por lo tanto, la reducción de 10 a 6 y la ausencia de los cuatro QID de VMware Tools deben considerarse una comparación provisional hasta confirmar que ambos reportes corresponden al mismo activo y utilizan el mismo alcance y filtros de Qualys.
+
+No atribuir automáticamente las cuatro detecciones menos a la actualización de VMware Tools sin confirmar el alcance y el resultado de la reevaluación del agente. Tampoco debe interpretarse la diferencia numérica como prueba suficiente de remediación individual.
+
+6. CONCLUSIÓN DE REM-02
+
+La actualización local de VMware Tools en APP01 quedó técnicamente verificada: la versión instalada es 12.5.6.25941300 y el ejecutable principal informa 12.5.6 build-25941300. Los servicios principales consultados permanecieron en ejecución y la conectividad con DC01 fue satisfactoria.
+
+El reporte posterior de Qualys contiene seis detecciones y no incluye los cuatro QID de VMware Tools que se habían identificado inicialmente. Este resultado es consistente con una mejora posterior a la actualización, pero el cierre formal de REM-02 requiere confirmar que el reporte corresponde a APP01 y que la reevaluación se completó correctamente con el mismo alcance.
+
+Estado recomendado: actualización implementada y verificada localmente; validación de remediación en Qualys pendiente de confirmar el alcance del reporte.
+
+7. TRANSICIÓN A REM-03
+
+Las seis detecciones listadas en el reporte posterior se consideran candidatas para una nueva campaña de análisis y remediación (REM-03). No se deben aplicar cambios en bloque. Cada QID debe investigarse individualmente, confirmar evidencia técnica en APP01, evaluar impacto y dependencias, definir una acción de remediación, validar antes/después y reevaluar en Qualys.
+
+QID candidatos para REM-03:
+- 378332 – Microsoft WinVerifyTrust Signature Validation Vulnerability.
+- 91462 – Microsoft Windows Security Update Registry Key Configuration Missing (ADV180012).
+- 105228 – Built-in Guest Account Not Renamed at Windows Target System.
+- 90043 – SMB Signing Disabled or SMB Signing Not Required.
+- 378985 – Sweet32 TLS.
+- 90044 – Allowed Null Session.
+
+La selección definitiva de activos y el alcance de REM-03 deben confirmarse antes de modificar configuraciones.
+
+8. EVIDENCIAS RELACIONADAS
+
+Evidencia local posterior a la actualización:
+C:\REM-02-Evidence\04-Post-Update-Verification\REM-02-APP01-PostUpdate-Validation.txt
+
+Reporte Qualys posterior:
+AV_asset_vulnerabilities_umayr5np_20261231.csv
+
+Ubicación recomendada en el repositorio:
+evidence/07-vulnerability-remediation/REM-02-vmware-tools-security-update/05-qualys-reassessment/
+
+Nombre recomendado para este documento:
+REM-02-APP01-Qualys-PostUpdate-Summary.txt
+
+Fin del documento.
